@@ -1,6 +1,7 @@
 "use client";
 // app/(dashboard)/children/new/page.tsx
-// Formulaire d'ajout d'un enfant premium, avec avertissement anti-doublon.
+// Formulaire premium d'ajout d'un enfant avec sélection de sexe (boutons radio stylisés),
+// avertissement anti-doublon, catégories et thématiques.
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,7 @@ export default function NewChildPage() {
   const [nom, setNom] = useState("");
   const [prenom, setPrenom] = useState("");
   const [ecole, setEcole] = useState("");
+  const [sexe, setSexe] = useState<"GARCON" | "FILLE">("GARCON");
   const [categorie, setCategorie] = useState("JUNIORS");
   const [availableThemes, setAvailableThemes] = useState<ThemeOption[]>([]);
   const [selectedThemes, setSelectedThemes] = useState<string[]>([]);
@@ -45,6 +47,7 @@ export default function NewChildPage() {
         nom,
         prenom,
         ecole,
+        sexe,
         categorie,
         themeIds: selectedThemes,
         confirmedDuplicate,
@@ -82,15 +85,31 @@ export default function NewChildPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-6 animate-fade-in">
       {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold" style={{ color: 'var(--fg)' }}>Ajouter un enfant</h1>
-        <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>
-          Remplissez les informations pour inscrire un enfant au camp
-        </p>
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold" style={{ color: 'var(--fg)' }}>Ajouter un enfant</h1>
+          <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>
+            Remplissez les informations pour inscrire un enfant au camp
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => router.push("/children")}
+          className="flex h-10 w-10 items-center justify-center rounded-full transition-colors"
+          style={{ backgroundColor: 'var(--bg-secondary)', color: 'var(--fg-secondary)' }}
+          onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'rgba(239, 68, 68, 0.1)'; e.currentTarget.style.color = '#EF4444'; }}
+          onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'var(--bg-secondary)'; e.currentTarget.style.color = 'var(--fg-secondary)'; }}
+          title="Annuler et retourner à la liste"
+        >
+          <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
       </div>
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="glass-card p-6 space-y-5">
+        {/* Nom / Prénom */}
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="mb-1.5 block text-sm font-medium" style={{ color: 'var(--fg)' }}>Nom</label>
@@ -114,6 +133,7 @@ export default function NewChildPage() {
           </div>
         </div>
 
+        {/* École */}
         <div>
           <label className="mb-1.5 block text-sm font-medium" style={{ color: 'var(--fg)' }}>École</label>
           <input
@@ -123,6 +143,93 @@ export default function NewChildPage() {
             onChange={(e) => setEcole(e.target.value)}
             required
           />
+        </div>
+
+        {/* Sexe — boutons radio stylisés */}
+        <div>
+          <label className="mb-2 block text-sm font-medium" style={{ color: 'var(--fg)' }}>Sexe</label>
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => setSexe("GARCON")}
+              className="sexe-radio-btn"
+              data-active={sexe === "GARCON" ? "true" : "false"}
+              style={{
+                borderColor: sexe === "GARCON" ? "#3B82F6" : "var(--border)",
+                backgroundColor: sexe === "GARCON" ? "rgba(59, 130, 246, 0.08)" : "transparent",
+                boxShadow: sexe === "GARCON" ? "0 0 0 3px rgba(59, 130, 246, 0.15)" : "none",
+              }}
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full overflow-hidden flex-shrink-0"
+                     style={{ backgroundColor: sexe === "GARCON" ? "#DBEAFE" : "var(--bg-secondary)" }}>
+                  <svg viewBox="0 0 64 64" fill="none" className="h-full w-full">
+                    <circle cx="32" cy="26" r="10" fill="#FDE68A" />
+                    <path d="M22 20 Q32 10 42 20 Q42 16 32 14 Q22 16 22 20Z" fill="#92400E" />
+                    <circle cx="28" cy="25" r="1.5" fill="#1E293B" />
+                    <circle cx="36" cy="25" r="1.5" fill="#1E293B" />
+                    <path d="M29 30 Q32 33 35 30" stroke="#1E293B" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+                    <ellipse cx="32" cy="50" rx="16" ry="12" fill="#3B82F6" />
+                  </svg>
+                </div>
+                <div className="text-left">
+                  <p className="text-sm font-bold" style={{ color: sexe === "GARCON" ? "#2563EB" : "var(--fg)" }}>
+                    Garçon
+                  </p>
+                  <p className="text-xs" style={{ color: 'var(--fg-secondary)' }}>Masculin</p>
+                </div>
+              </div>
+              {sexe === "GARCON" && (
+                <div className="flex h-5 w-5 items-center justify-center rounded-full"
+                     style={{ backgroundColor: '#2563EB' }}>
+                  <svg className="h-3 w-3 text-white" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </div>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSexe("FILLE")}
+              className="sexe-radio-btn"
+              data-active={sexe === "FILLE" ? "true" : "false"}
+              style={{
+                borderColor: sexe === "FILLE" ? "#EC4899" : "var(--border)",
+                backgroundColor: sexe === "FILLE" ? "rgba(236, 72, 153, 0.08)" : "transparent",
+                boxShadow: sexe === "FILLE" ? "0 0 0 3px rgba(236, 72, 153, 0.15)" : "none",
+              }}
+            >
+              <div className="flex items-center gap-3">
+                <div className="h-10 w-10 rounded-full overflow-hidden flex-shrink-0"
+                     style={{ backgroundColor: sexe === "FILLE" ? "#FCE7F3" : "var(--bg-secondary)" }}>
+                  <svg viewBox="0 0 64 64" fill="none" className="h-full w-full">
+                    <circle cx="32" cy="26" r="10" fill="#FDE68A" />
+                    <path d="M20 22 Q22 10 32 12 Q42 10 44 22 Q44 18 42 16 L44 28 Q44 30 42 28 L40 22 Q38 14 32 14 Q26 14 24 22 L22 28 Q20 30 20 28 L22 16 Q20 18 20 22Z" fill="#78350F" />
+                    <circle cx="28" cy="25" r="1.5" fill="#1E293B" />
+                    <circle cx="36" cy="25" r="1.5" fill="#1E293B" />
+                    <path d="M29 30 Q32 33 35 30" stroke="#1E293B" strokeWidth="1.2" fill="none" strokeLinecap="round" />
+                    <ellipse cx="32" cy="50" rx="16" ry="12" fill="#EC4899" />
+                    <circle cx="18" cy="20" r="2" fill="#F472B6" />
+                  </svg>
+                </div>
+                <div className="text-left">
+                  <p className="text-sm font-bold" style={{ color: sexe === "FILLE" ? "#EC4899" : "var(--fg)" }}>
+                    Fille
+                  </p>
+                  <p className="text-xs" style={{ color: 'var(--fg-secondary)' }}>Féminin</p>
+                </div>
+              </div>
+              {sexe === "FILLE" && (
+                <div className="flex h-5 w-5 items-center justify-center rounded-full"
+                     style={{ backgroundColor: '#EC4899' }}>
+                  <svg className="h-3 w-3 text-white" fill="none" viewBox="0 0 24 24" strokeWidth={3} stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
+                  </svg>
+                </div>
+              )}
+            </button>
+          </div>
         </div>
 
         {/* Catégorie tabs */}

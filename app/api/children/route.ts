@@ -15,16 +15,25 @@ export async function GET(req: NextRequest) {
   const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
   const pageSize = Math.min(100, parseInt(searchParams.get("pageSize") || "25", 10));
   const search = searchParams.get("search")?.trim();
+  const categorie = searchParams.get("categorie")?.trim();
 
-  const where = search
-    ? {
-        OR: [
-          { nom: { contains: search, mode: "insensitive" as const } },
-          { prenom: { contains: search, mode: "insensitive" as const } },
-          { ecole: { contains: search, mode: "insensitive" as const } },
-        ],
-      }
-    : {};
+  const conditions: any[] = [];
+
+  if (search) {
+    conditions.push({
+      OR: [
+        { nom: { contains: search, mode: "insensitive" as const } },
+        { prenom: { contains: search, mode: "insensitive" as const } },
+        { ecole: { contains: search, mode: "insensitive" as const } },
+      ],
+    });
+  }
+
+  if (categorie) {
+    conditions.push({ categorie });
+  }
+
+  const where = conditions.length > 0 ? { AND: conditions } : {};
 
   const [children, total] = await Promise.all([
     prisma.child.findMany({
@@ -50,7 +59,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
   }
 
-  const { nom, prenom, ecole, categorie, themeIds, confirmedDuplicate } = await req.json();
+  const { nom, prenom, ecole, categorie, sexe, themeIds, confirmedDuplicate } = await req.json();
 
   if (!nom || !prenom || !ecole || !categorie || !Array.isArray(themeIds) || themeIds.length === 0) {
     return NextResponse.json({ error: "Champs manquants" }, { status: 400 });
@@ -62,6 +71,7 @@ export async function POST(req: NextRequest) {
       prenom,
       ecole,
       categorie,
+      sexe: sexe || "GARCON",
       themes: { create: themeIds.map((themeId: string) => ({ themeId })) },
     },
     include: { themes: { include: { theme: true } } },

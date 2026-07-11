@@ -53,12 +53,18 @@ model Theme {
   attendance  Attendance[]
 }
 
+enum Sexe {
+  GARCON
+  FILLE
+}
+
 model Child {
   id        String    @id @default(cuid())
   nom       String
   prenom    String
   ecole     String
   categorie Categorie
+  sexe      Sexe      @default(GARCON)
   createdAt DateTime  @default(now())
 
   themes     ChildTheme[]

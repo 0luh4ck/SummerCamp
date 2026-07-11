@@ -22,7 +22,7 @@ export default function AttendancePage() {
   const [isLocked, setIsLocked] = useState(false);
   const [excuseChildId, setExcuseChildId] = useState<string | null>(null);
   const [excuseMotif, setExcuseMotif] = useState("");
-  const today = new Date().toISOString().slice(0, 10);
+  const [serverDate, setServerDate] = useState("");
 
   useEffect(() => {
     fetch(`/api/themes?categorie=${categorie}`)
@@ -35,11 +35,12 @@ export default function AttendancePage() {
 
   useEffect(() => {
     if (!themeId) return;
-    fetch(`/api/attendance?categorie=${categorie}&themeId=${themeId}&date=${today}`)
+    fetch(`/api/attendance?categorie=${categorie}&themeId=${themeId}`)
       .then((r) => r.json())
       .then((data) => {
         setChildren(data.children);
         setIsLocked(data.isLocked);
+        setServerDate(data.date);
       });
   }, [categorie, themeId]);
 
@@ -47,7 +48,7 @@ export default function AttendancePage() {
     const res = await fetch("/api/attendance", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ childId, themeId, date: today, statut, motif }),
+      body: JSON.stringify({ childId, themeId, date: serverDate, statut, motif }),
     });
     if (res.ok) {
       setChildren((prev) =>
@@ -57,6 +58,24 @@ export default function AttendancePage() {
         setExcuseChildId(null);
         setExcuseMotif("");
       }
+    } else {
+      const data = await res.json();
+      alert(data.error);
+    }
+  }
+
+  async function unmarkAttendance(childId: string) {
+    const res = await fetch("/api/attendance", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ childId, themeId, date: serverDate }),
+    });
+    if (res.ok) {
+      setChildren((prev) =>
+        prev.map((c) => (c.id === childId ? { ...c, statut: null, motif: null } : c))
+      );
+      setExcuseChildId(null);
+      setExcuseMotif("");
     } else {
       const data = await res.json();
       alert(data.error);
@@ -85,7 +104,7 @@ export default function AttendancePage() {
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold" style={{ color: 'var(--fg)' }}>Présence</h1>
-        <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>{today}</p>
+        <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>{serverDate || "Chargement..."}</p>
       </div>
 
       {/* Filtres */}
@@ -173,21 +192,21 @@ export default function AttendancePage() {
                     <div className="flex justify-end gap-2">
                       <button
                         disabled={isLocked}
-                        onClick={() => markAttendance(c.id, "PRESENT")}
+                        onClick={() => c.statut === "PRESENT" ? unmarkAttendance(c.id) : markAttendance(c.id, "PRESENT")}
                         className={`status-btn status-present ${c.statut === "PRESENT" ? "active" : ""}`}
                       >
                         ✓ Présent
                       </button>
                       <button
                         disabled={isLocked}
-                        onClick={() => markAttendance(c.id, "ABSENT")}
+                        onClick={() => c.statut === "ABSENT" ? unmarkAttendance(c.id) : markAttendance(c.id, "ABSENT")}
                         className={`status-btn status-absent ${c.statut === "ABSENT" ? "active" : ""}`}
                       >
                         ✗ Absent
                       </button>
                       <button
                         disabled={isLocked}
-                        onClick={() => handleExcuse(c.id)}
+                        onClick={() => c.statut === "EXCUSE" ? unmarkAttendance(c.id) : handleExcuse(c.id)}
                         className={`status-btn status-excuse ${c.statut === "EXCUSE" ? "active" : ""}`}
                       >
                         ⚠ Excusé

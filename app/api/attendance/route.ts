@@ -91,3 +91,44 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({ attendance });
 }
+
+export async function DELETE(req: NextRequest) {
+  const user = await getSessionUser(req);
+  if (!hasRole(user, ["SUPERUSER", "SUPERVISEUR", "SENSEI"])) {
+    return NextResponse.json({ error: "Non autorisé" }, { status: 403 });
+  }
+
+  const { childId, themeId, date: dateStr } = await req.json();
+
+  if (!childId || !themeId || !dateStr) {
+    return NextResponse.json({ error: "Champs manquants" }, { status: 400 });
+  }
+
+  const date = campDateStringToUTCDate(dateStr);
+
+  const closure = await prisma.dayClosure.findUnique({ where: { date } });
+  if (closure?.isLocked) {
+    return NextResponse.json(
+      { error: "La journée est clôturée : modification impossible" },
+      { status: 423 }
+    );
+  }
+
+  try {
+    await prisma.attendance.delete({
+      where: { childId_themeId_date: { childId, themeId, date } },
+    });
+
+    await logAudit({
+      userId: user!.id,
+      action: "ATTENDANCE_UNMARK",
+      entityType: "Attendance",
+      entityId: null,
+      details: { childId, themeId, date: dateStr },
+    });
+  } catch (error) {
+    // Il est possible que l'enregistrement n'existe pas, on ignore l'erreur
+  }
+
+  return NextResponse.json({ success: true });
+}

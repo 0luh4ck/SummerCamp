@@ -14,14 +14,9 @@ export function todayInCampTZ(): string {
   return DateTime.now().setZone(CAMP_TIMEZONE).toFormat("yyyy-MM-dd");
 }
 
-/**
- * Convertit une date "YYYY-MM-DD" en objet Date UTC minuit, pour stockage en base (@db.Date).
- */
 export function campDateStringToUTCDate(dateStr: string): Date {
-  return DateTime.fromFormat(dateStr, "yyyy-MM-dd", { zone: CAMP_TIMEZONE })
-    .toUTC()
-    .startOf("day")
-    .toJSDate();
+  // Prisma attend un objet Date à minuit UTC exact pour ses champs @db.Date.
+  return new Date(`${dateStr}T00:00:00.000Z`);
 }
 
 /**

@@ -8,7 +8,7 @@ type Stats = {
   date: string;
   totalChildren: number;
   byCategorie: { categorie: string; count: number }[];
-  byTheme: { theme: string; inscrits: number; presents: number; absents: number; excuses: number }[];
+  byCategoryAndTheme: { categorie: string; theme: string; inscrits: number; presents: number; absents: number; excuses: number }[];
 };
 
 const categorieIcons: Record<string, string> = {
@@ -27,7 +27,7 @@ export default function DashboardPage() {
   const [stats, setStats] = useState<Stats | null>(null);
 
   useEffect(() => {
-    fetch("/api/dashboard/stats")
+    fetch(`/api/dashboard/stats?t=${Date.now()}`, { cache: "no-store" })
       .then((r) => r.json())
       .then(setStats);
   }, []);
@@ -98,11 +98,11 @@ export default function DashboardPage() {
         ))}
       </div>
 
-      {/* Table thématiques */}
+      {/* Table thématiques par catégorie */}
       <div className="glass-card overflow-hidden">
         <div className="px-6 py-5" style={{ borderBottom: '1px solid var(--border)' }}>
           <h2 className="text-lg font-semibold" style={{ color: 'var(--fg)' }}>
-            Présence par thématique — aujourd'hui
+            Présence détaillée par catégorie et thématique — aujourd'hui
           </h2>
           <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>
             Suivi en temps réel des présences du jour
@@ -111,6 +111,7 @@ export default function DashboardPage() {
         <table className="premium-table">
           <thead>
             <tr>
+              <th>Catégorie</th>
               <th>Thématique</th>
               <th>Inscrits</th>
               <th>Présents</th>
@@ -119,8 +120,13 @@ export default function DashboardPage() {
             </tr>
           </thead>
           <tbody>
-            {stats.byTheme.map((t) => (
-              <tr key={t.theme}>
+            {stats.byCategoryAndTheme.map((t, idx) => (
+              <tr key={`${t.categorie}-${t.theme}-${idx}`}>
+                <td>
+                  <span className="font-bold" style={{ color: categorieColors[t.categorie] || 'var(--accent)' }}>
+                    {categorieIcons[t.categorie]} {t.categorie}
+                  </span>
+                </td>
                 <td className="font-medium" style={{ color: 'var(--fg)' }}>{t.theme}</td>
                 <td>
                   <span className="badge badge-blue">{t.inscrits}</span>
@@ -136,9 +142,9 @@ export default function DashboardPage() {
                 </td>
               </tr>
             ))}
-            {stats.byTheme.length === 0 && (
+            {stats.byCategoryAndTheme.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-8 text-center" style={{ color: 'var(--fg-secondary)' }}>
+                <td colSpan={6} className="py-8 text-center" style={{ color: 'var(--fg-secondary)' }}>
                   Aucune donnée de présence pour aujourd'hui
                 </td>
               </tr>
