@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPERUSER
+  SUPERVISEUR
+  SENSEI
+}
+
+enum Categorie {
+  JUNIORS
+  KIDS1
+  KIDS2
+}
+
+enum StatutPresence {
+  PRESENT
+  ABSENT
+  EXCUSE
+}
+
+model User {
+  id                 String   @id @default(cuid())
+  username           String   @unique
+  passwordHash       String
+  role               Role
+  mustChangePassword Boolean  @default(true)
+  createdAt          DateTime @default(now())
+  createdById        String?
+  createdBy          User?    @relation("UserCreatedBy", fields: [createdById], references: [id])
+  createdUsers       User[]   @relation("UserCreatedBy")
+
+  attendanceMarks Attendance[] @relation("MarkedBy")
+  auditLogs       AuditLog[]
+  closedDays      DayClosure[] @relation("ClosedBy")
+  reopenedDays    DayClosure[] @relation("ReopenedBy")
+
+  @@index([role])
+}
+
+model Theme {
+  id         String      @id @default(cuid())
+  nom        String      @unique
+  categories Categorie[]
+
+  childThemes ChildTheme[]
+  attendance  Attendance[]
+}
+
+model Child {
+  id        String    @id @default(cuid())
+  nom       String
+  prenom    String
+  ecole     String
+  categorie Categorie
+  createdAt DateTime  @default(now())
+
+  themes     ChildTheme[]
+  attendance Attendance[]
+
+  @@index([nom, prenom, categorie])
+}
+
+model ChildTheme {
+  id      String @id @default(cuid())
+  childId String
+  themeId String
+
+  child Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  theme Theme @relation(fields: [themeId], references: [id], onDelete: Cascade)
+
+  @@unique([childId, themeId])
+}
+
+model Attendance {
+  id         String         @id @default(cuid())
+  childId    String
+  themeId    String
+  date       DateTime       @db.Date
+  statut     StatutPresence
+  motif      String?
+  markedById String?
+  markedAt   DateTime       @default(now())
+  autoMarked Boolean        @default(false)
+
+  child    Child @relation(fields: [childId], references: [id], onDelete: Cascade)
+  theme    Theme @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  markedBy User? @relation("MarkedBy", fields: [markedById], references: [id])
+
+  @@unique([childId, themeId, date])
+  @@index([date, themeId])
+}
+
+model DayClosure {
+  id           String    @id @default(cuid())
+  date         DateTime  @unique @db.Date
+  closedById   String
+  closedAt     DateTime  @default(now())
+  reopenedById String?
+  reopenedAt   DateTime?
+  isLocked     Boolean   @default(true)
+
+  closedBy   User  @relation("ClosedBy", fields: [closedById], references: [id])
+  reopenedBy User? @relation("ReopenedBy", fields: [reopenedById], references: [id])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String
+  action     String
+  entityType String
+  entityId   String?
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
