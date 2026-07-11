@@ -90,13 +90,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
           <div className="flex items-center justify-between">
             <ThemeToggle />
-            <Link
-              href="/api/auth/logout"
+            <button
+              onClick={async () => {
+                await fetch('/api/auth/logout', { method: 'POST' });
+                window.location.href = '/login';
+              }}
               className="text-xs font-medium transition-colors hover:text-red-500"
               style={{ color: 'var(--fg-secondary)' }}
             >
               Déconnexion
-            </Link>
+            </button>
           </div>
         </div>
       </aside>
