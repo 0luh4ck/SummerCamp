@@ -1,7 +1,6 @@
 "use client";
 // app/(dashboard)/audit/page.tsx
-// Écran de consultation du journal d'audit — réservé au Superuser (contrôle serveur dans l'API,
-// la page reste accessible dans la nav mais l'appel API renverra 403 pour les autres rôles).
+// Écran de consultation du journal d'audit premium.
 
 import { useEffect, useState } from "react";
 
@@ -20,6 +19,14 @@ const ACTIONS = [
   "ATTENDANCE_MARK", "DAY_CLOSE", "DAY_REOPEN",
   "PASSWORD_CHANGE", "USER_CREATE", "USER_UPDATE", "USER_DELETE",
 ];
+
+const actionColors: Record<string, string> = {
+  CHILD_CREATE: "badge-green",
+  CHILD_DELETE: "badge-red",
+  DAY_CLOSE: "badge-orange",
+  DAY_REOPEN: "badge-orange",
+  ATTENDANCE_MARK: "badge-blue",
+};
 
 export default function AuditPage() {
   const [logs, setLogs] = useState<LogEntry[]>([]);
@@ -48,57 +55,116 @@ export default function AuditPage() {
   }, [page, action]);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Journal d'audit</h1>
-      <p className="text-sm opacity-70">Réservé au Superuser.</p>
+    <div className="space-y-6 animate-fade-in">
+      {/* Header */}
+      <div>
+        <h1 className="text-3xl font-bold" style={{ color: 'var(--fg)' }}>Journal d'audit</h1>
+        <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>
+          Réservé au Superuser — Traçabilité des actions
+        </p>
+      </div>
 
-      {error && <p className="rounded-md bg-red-500/10 p-3 text-sm text-red-500">{error}</p>}
+      {error && (
+        <div className="rounded-xl p-3" style={{ backgroundColor: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+          <p className="text-sm font-medium" style={{ color: '#EF4444' }}>{error}</p>
+        </div>
+      )}
 
-      <select
-        value={action}
-        onChange={(e) => {
-          setPage(1);
-          setAction(e.target.value);
-        }}
-        className="rounded-md border px-3 py-2 bg-transparent"
-      >
-        {ACTIONS.map((a) => (
-          <option key={a} value={a}>{a || "Toutes les actions"}</option>
-        ))}
-      </select>
-
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b text-left">
-            <th className="py-2">Date</th>
-            <th>Utilisateur</th>
-            <th>Action</th>
-            <th>Entité</th>
-            <th>Détails</th>
-          </tr>
-        </thead>
-        <tbody>
-          {logs.map((log) => (
-            <tr key={log.id} className="border-b align-top">
-              <td className="py-2 whitespace-nowrap">{new Date(log.createdAt).toLocaleString("fr-FR")}</td>
-              <td>{log.user.username} <span className="opacity-50">({log.user.role})</span></td>
-              <td>{log.action}</td>
-              <td>{log.entityType}{log.entityId ? ` #${log.entityId.slice(0, 8)}` : ""}</td>
-              <td className="max-w-xs truncate opacity-70">
-                {log.details ? JSON.stringify(log.details) : "—"}
-              </td>
-            </tr>
+      {/* Filtre */}
+      <div className="max-w-xs">
+        <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--fg-secondary)' }}>
+          Filtrer par action
+        </label>
+        <select
+          value={action}
+          onChange={(e) => {
+            setPage(1);
+            setAction(e.target.value);
+          }}
+          className="premium-select"
+        >
+          {ACTIONS.map((a) => (
+            <option key={a} value={a}>{a || "Toutes les actions"}</option>
           ))}
-        </tbody>
-      </table>
+        </select>
+      </div>
 
-      <div className="flex items-center gap-2 text-sm">
-        <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded border px-3 py-1 disabled:opacity-40">
-          Précédent
+      {/* Table */}
+      <div className="glass-card overflow-hidden">
+        <table className="premium-table">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Utilisateur</th>
+              <th>Action</th>
+              <th>Entité</th>
+              <th>Détails</th>
+            </tr>
+          </thead>
+          <tbody>
+            {logs.map((log) => (
+              <tr key={log.id} className="align-top">
+                <td className="py-3 whitespace-nowrap" style={{ color: 'var(--fg)' }}>
+                  {new Date(log.createdAt).toLocaleString("fr-FR")}
+                </td>
+                <td className="py-3">
+                  <span className="font-medium" style={{ color: 'var(--fg)' }}>{log.user.username}</span>
+                  <br />
+                  <span className="text-xs" style={{ color: 'var(--fg-secondary)' }}>{log.user.role}</span>
+                </td>
+                <td className="py-3">
+                  <span className={`badge ${actionColors[log.action] || "badge-blue"}`}>
+                    {log.action}
+                  </span>
+                </td>
+                <td className="py-3" style={{ color: 'var(--fg-secondary)' }}>
+                  <span className="font-medium" style={{ color: 'var(--fg)' }}>{log.entityType}</span>
+                  {log.entityId && (
+                    <span className="ml-1 text-xs opacity-70">#{log.entityId.slice(0, 8)}</span>
+                  )}
+                </td>
+                <td className="py-3 max-w-xs">
+                  {log.details ? (
+                    <div className="rounded-lg p-2 text-xs font-mono overflow-hidden text-ellipsis" 
+                         style={{ backgroundColor: 'rgba(0,0,0,0.03)', border: '1px solid var(--border)' }}>
+                      {JSON.stringify(log.details)}
+                    </div>
+                  ) : (
+                    <span style={{ color: 'var(--fg-secondary)' }}>—</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {logs.length === 0 && (
+              <tr>
+                <td colSpan={5} className="py-12 text-center" style={{ color: 'var(--fg-secondary)' }}>
+                  <span className="text-3xl">📭</span>
+                  <p className="mt-2">Aucun log trouvé</p>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Pagination */}
+      <div className="flex items-center justify-center gap-3 text-sm">
+        <button
+          disabled={page <= 1}
+          onClick={() => setPage((p) => p - 1)}
+          className="btn-secondary disabled:opacity-40"
+        >
+          ← Précédent
         </button>
-        <span>Page {page} / {totalPages}</span>
-        <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded border px-3 py-1 disabled:opacity-40">
-          Suivant
+        <span className="font-medium" style={{ color: 'var(--fg-secondary)' }}>
+          Page {page} / {totalPages}
+        </span>
+        <button
+          disabled={page >= totalPages}
+          onClick={() => setPage((p) => p + 1)}
+          className="btn-secondary disabled:opacity-40"
+        >
+          Suivant →
         </button>
       </div>
     </div>

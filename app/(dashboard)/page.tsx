@@ -1,6 +1,6 @@
 "use client";
 // app/(dashboard)/page.tsx
-// Tableau de bord : statistiques en temps réel.
+// Tableau de bord premium : KPI Cards + grilles responsive + table moderne.
 
 import { useEffect, useState } from "react";
 
@@ -9,6 +9,18 @@ type Stats = {
   totalChildren: number;
   byCategorie: { categorie: string; count: number }[];
   byTheme: { theme: string; inscrits: number; presents: number; absents: number; excuses: number }[];
+};
+
+const categorieIcons: Record<string, string> = {
+  JUNIORS: "🎓",
+  KIDS1: "🧒",
+  KIDS2: "👶",
+};
+
+const categorieColors: Record<string, string> = {
+  JUNIORS: "#2563EB",
+  KIDS1: "#8B5CF6",
+  KIDS2: "#EC4899",
 };
 
 export default function DashboardPage() {
@@ -20,37 +32,86 @@ export default function DashboardPage() {
       .then(setStats);
   }, []);
 
-  if (!stats) return <p>Chargement...</p>;
+  if (!stats) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <div className="flex items-center gap-3">
+          <div className="h-6 w-6 animate-spin rounded-full border-2 border-brand-blue border-t-transparent"></div>
+          <span style={{ color: 'var(--fg-secondary)' }}>Chargement du tableau de bord...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="space-y-8">
-      <h1 className="text-2xl font-semibold">Tableau de bord — {stats.date}</h1>
+    <div className="space-y-8 animate-fade-in">
+      {/* Header */}
+      <div>
+        <h1 className="text-3xl font-bold" style={{ color: 'var(--fg)' }}>
+          Tableau de bord
+        </h1>
+        <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>
+          Vue d'ensemble — {stats.date}
+        </p>
+      </div>
 
-      <section>
-        <div className="rounded-xl border border-brand-blue/20 p-4">
-          <p className="text-sm opacity-70">Total enfants inscrits</p>
-          <p className="text-3xl font-bold text-brand-blue">{stats.totalChildren}</p>
-        </div>
-      </section>
-
-      <section>
-        <h2 className="mb-2 text-lg font-medium">Par catégorie</h2>
-        <div className="grid grid-cols-3 gap-4">
-          {stats.byCategorie.map((c) => (
-            <div key={c.categorie} className="rounded-xl border p-4">
-              <p className="text-sm opacity-70">{c.categorie}</p>
-              <p className="text-2xl font-bold">{c.count}</p>
+      {/* KPI Cards Row */}
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {/* Total enfants */}
+        <div className="kpi-card">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium" style={{ color: 'var(--fg-secondary)' }}>
+                Total enfants
+              </p>
+              <p className="mt-2 text-4xl font-extrabold" style={{ color: 'var(--accent)' }}>
+                {stats.totalChildren}
+              </p>
+              <p className="mt-1 text-xs" style={{ color: 'var(--fg-secondary)' }}>inscrits au camp</p>
             </div>
-          ))}
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl"
+                 style={{ backgroundColor: 'var(--accent-glow)' }}>
+              <span className="text-2xl">👨‍👩‍👧‍👦</span>
+            </div>
+          </div>
         </div>
-      </section>
 
-      <section>
-        <h2 className="mb-2 text-lg font-medium">Par thématique (aujourd'hui)</h2>
-        <table className="w-full border-collapse text-sm">
+        {/* Par catégorie */}
+        {stats.byCategorie.map((c) => (
+          <div key={c.categorie} className="kpi-card">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium" style={{ color: 'var(--fg-secondary)' }}>
+                  {c.categorie}
+                </p>
+                <p className="mt-2 text-4xl font-extrabold" style={{ color: categorieColors[c.categorie] || 'var(--accent)' }}>
+                  {c.count}
+                </p>
+                <p className="mt-1 text-xs" style={{ color: 'var(--fg-secondary)' }}>enfants</p>
+              </div>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl"
+                   style={{ backgroundColor: `${categorieColors[c.categorie]}15` }}>
+                <span className="text-2xl">{categorieIcons[c.categorie] || "📌"}</span>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Table thématiques */}
+      <div className="glass-card overflow-hidden">
+        <div className="px-6 py-5" style={{ borderBottom: '1px solid var(--border)' }}>
+          <h2 className="text-lg font-semibold" style={{ color: 'var(--fg)' }}>
+            Présence par thématique — aujourd'hui
+          </h2>
+          <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>
+            Suivi en temps réel des présences du jour
+          </p>
+        </div>
+        <table className="premium-table">
           <thead>
-            <tr className="border-b text-left">
-              <th className="py-2">Thématique</th>
+            <tr>
+              <th>Thématique</th>
               <th>Inscrits</th>
               <th>Présents</th>
               <th>Absents</th>
@@ -59,17 +120,32 @@ export default function DashboardPage() {
           </thead>
           <tbody>
             {stats.byTheme.map((t) => (
-              <tr key={t.theme} className="border-b">
-                <td className="py-2">{t.theme}</td>
-                <td>{t.inscrits}</td>
-                <td>{t.presents}</td>
-                <td>{t.absents}</td>
-                <td>{t.excuses}</td>
+              <tr key={t.theme}>
+                <td className="font-medium" style={{ color: 'var(--fg)' }}>{t.theme}</td>
+                <td>
+                  <span className="badge badge-blue">{t.inscrits}</span>
+                </td>
+                <td>
+                  <span className="badge badge-green">{t.presents}</span>
+                </td>
+                <td>
+                  <span className="badge badge-red">{t.absents}</span>
+                </td>
+                <td>
+                  <span className="badge badge-orange">{t.excuses}</span>
+                </td>
               </tr>
             ))}
+            {stats.byTheme.length === 0 && (
+              <tr>
+                <td colSpan={5} className="py-8 text-center" style={{ color: 'var(--fg-secondary)' }}>
+                  Aucune donnée de présence pour aujourd'hui
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
-      </section>
+      </div>
     </div>
   );
 }

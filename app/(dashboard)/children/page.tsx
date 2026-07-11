@@ -1,6 +1,6 @@
 "use client";
 // app/(dashboard)/children/page.tsx
-// Liste des enfants avec pagination + recherche.
+// Liste des enfants premium avec pagination + recherche + actions.
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -12,6 +12,12 @@ type Child = {
   ecole: string;
   categorie: string;
   themes: { theme: { nom: string } }[];
+};
+
+const categorieColors: Record<string, string> = {
+  JUNIORS: "badge-blue",
+  KIDS1: "badge-orange",
+  KIDS2: "badge-red",
 };
 
 export default function ChildrenPage() {
@@ -44,63 +50,107 @@ export default function ChildrenPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-6 animate-fade-in">
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Enfants</h1>
-        <Link href="/children/new" className="rounded-md bg-brand-blue px-4 py-2 text-white">
-          + Ajouter un enfant
+        <div>
+          <h1 className="text-3xl font-bold" style={{ color: 'var(--fg)' }}>Enfants</h1>
+          <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>
+            Gestion des inscriptions au camp
+          </p>
+        </div>
+        <Link href="/children/new" className="btn-primary">
+          <span>+</span> Ajouter un enfant
         </Link>
       </div>
 
-      <input
-        placeholder="Rechercher par nom, prénom ou école..."
-        className="w-full max-w-md rounded-md border px-3 py-2 bg-transparent"
-        value={search}
-        onChange={(e) => {
-          setPage(1);
-          setSearch(e.target.value);
-        }}
-      />
+      {/* Search */}
+      <div className="max-w-md">
+        <div className="relative">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-lg">🔍</span>
+          <input
+            placeholder="Rechercher par nom, prénom ou école..."
+            className="premium-input pl-10"
+            value={search}
+            onChange={(e) => {
+              setPage(1);
+              setSearch(e.target.value);
+            }}
+          />
+        </div>
+      </div>
 
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b text-left">
-            <th className="py-2">Nom</th>
-            <th>Prénom</th>
-            <th>École</th>
-            <th>Catégorie</th>
-            <th>Thématiques</th>
-            <th className="text-right">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {children.map((c) => (
-            <tr key={c.id} className="border-b">
-              <td className="py-2">{c.nom}</td>
-              <td>{c.prenom}</td>
-              <td>{c.ecole}</td>
-              <td>{c.categorie}</td>
-              <td>{c.themes.map((t) => t.theme.nom).join(", ")}</td>
-              <td className="text-right">
-                <button
-                  onClick={() => handleDelete(c.id)}
-                  className="text-red-500 hover:text-red-700 text-sm font-medium"
-                >
-                  Supprimer
-                </button>
-              </td>
+      {/* Table */}
+      <div className="glass-card overflow-hidden">
+        <table className="premium-table">
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Prénom</th>
+              <th>École</th>
+              <th>Catégorie</th>
+              <th>Thématiques</th>
+              <th className="text-right">Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {children.map((c) => (
+              <tr key={c.id}>
+                <td className="font-medium" style={{ color: 'var(--fg)' }}>{c.nom}</td>
+                <td>{c.prenom}</td>
+                <td style={{ color: 'var(--fg-secondary)' }}>{c.ecole}</td>
+                <td>
+                  <span className={`badge ${categorieColors[c.categorie] || "badge-blue"}`}>
+                    {c.categorie}
+                  </span>
+                </td>
+                <td>
+                  <div className="flex flex-wrap gap-1">
+                    {c.themes.map((t, i) => (
+                      <span key={i} className="badge badge-blue">{t.theme.nom}</span>
+                    ))}
+                  </div>
+                </td>
+                <td className="text-right">
+                  <button
+                    onClick={() => handleDelete(c.id)}
+                    className="btn-danger"
+                  >
+                    Supprimer
+                  </button>
+                </td>
+              </tr>
+            ))}
+            {children.length === 0 && (
+              <tr>
+                <td colSpan={6} className="py-12 text-center" style={{ color: 'var(--fg-secondary)' }}>
+                  <span className="text-3xl">📭</span>
+                  <p className="mt-2">Aucun enfant trouvé</p>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
 
-      <div className="flex items-center gap-2 text-sm">
-        <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="rounded border px-3 py-1 disabled:opacity-40">
-          Précédent
+      {/* Pagination */}
+      <div className="flex items-center justify-center gap-3 text-sm">
+        <button
+          disabled={page <= 1}
+          onClick={() => setPage((p) => p - 1)}
+          className="btn-secondary disabled:opacity-40"
+        >
+          ← Précédent
         </button>
-        <span>Page {page} / {totalPages}</span>
-        <button disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="rounded border px-3 py-1 disabled:opacity-40">
-          Suivant
+        <span className="font-medium" style={{ color: 'var(--fg-secondary)' }}>
+          Page {page} / {totalPages}
+        </span>
+        <button
+          disabled={page >= totalPages}
+          onClick={() => setPage((p) => p + 1)}
+          className="btn-secondary disabled:opacity-40"
+        >
+          Suivant →
         </button>
       </div>
     </div>

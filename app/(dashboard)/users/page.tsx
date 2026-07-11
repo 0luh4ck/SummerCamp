@@ -1,7 +1,6 @@
 "use client";
 // app/(dashboard)/users/page.tsx
-// Gestion des comptes — réservé au Superuser.
-// Création de Superviseurs/Senseis, changement de rôle, réinitialisation de mot de passe, suppression.
+// Gestion des comptes premium — réservé au Superuser.
 
 import { useEffect, useState } from "react";
 
@@ -12,6 +11,12 @@ type UserRow = {
   mustChangePassword: boolean;
   createdAt: string;
   createdBy: { username: string } | null;
+};
+
+const roleColors: Record<string, string> = {
+  SUPERUSER: "badge-red",
+  SUPERVISEUR: "badge-blue",
+  SENSEI: "badge-green",
 };
 
 export default function UsersPage() {
@@ -78,74 +83,111 @@ export default function UsersPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <h1 className="text-2xl font-semibold">Gestion des comptes</h1>
-      <p className="text-sm opacity-70">Réservé au Superuser.</p>
+    <div className="space-y-6 animate-fade-in">
+      {/* Header */}
+      <div>
+        <h1 className="text-3xl font-bold" style={{ color: 'var(--fg)' }}>Gestion des comptes</h1>
+        <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>
+          Réservé au Superuser — Création et gestion des accès
+        </p>
+      </div>
 
-      {error && <p className="rounded-md bg-red-500/10 p-3 text-sm text-red-500">{error}</p>}
+      {error && (
+        <div className="rounded-xl p-3" style={{ backgroundColor: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+          <p className="text-sm font-medium" style={{ color: '#EF4444' }}>{error}</p>
+        </div>
+      )}
 
-      <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-3 rounded-xl border p-4">
-        <div>
-          <label className="mb-1 block text-sm">Nom d'utilisateur</label>
-          <input
-            className="rounded-md border px-3 py-2 bg-transparent"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
+      {/* Formulaire de création */}
+      <form onSubmit={handleCreate} className="glass-card p-6">
+        <h2 className="mb-4 text-lg font-semibold" style={{ color: 'var(--fg)' }}>Nouveau compte</h2>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-4 items-end">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium" style={{ color: 'var(--fg)' }}>Nom d'utilisateur</label>
+            <input
+              className="premium-input"
+              placeholder="ex: jean.dupont"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium" style={{ color: 'var(--fg)' }}>Mot de passe temp.</label>
+            <input
+              type="text"
+              className="premium-input"
+              placeholder="Min. 8 caractères"
+              value={temporaryPassword}
+              onChange={(e) => setTemporaryPassword(e.target.value)}
+              required
+            />
+          </div>
+          <div>
+            <label className="mb-1.5 block text-sm font-medium" style={{ color: 'var(--fg)' }}>Rôle</label>
+            <select value={role} onChange={(e) => setRole(e.target.value)} className="premium-select">
+              <option value="SENSEI">Sensei</option>
+              <option value="SUPERVISEUR">Superviseur</option>
+              <option value="SUPERUSER">Superuser</option>
+            </select>
+          </div>
+          <button type="submit" className="btn-primary w-full py-2.5">
+            Créer le compte
+          </button>
         </div>
-        <div>
-          <label className="mb-1 block text-sm">Mot de passe temporaire</label>
-          <input
-            type="text"
-            className="rounded-md border px-3 py-2 bg-transparent"
-            value={temporaryPassword}
-            onChange={(e) => setTemporaryPassword(e.target.value)}
-            required
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm">Rôle</label>
-          <select value={role} onChange={(e) => setRole(e.target.value)} className="rounded-md border px-3 py-2 bg-transparent">
-            <option value="SENSEI">Sensei</option>
-            <option value="SUPERVISEUR">Superviseur</option>
-            <option value="SUPERUSER">Superuser</option>
-          </select>
-        </div>
-        <button type="submit" className="rounded-md bg-brand-blue px-4 py-2 text-white">
-          Créer le compte
-        </button>
       </form>
 
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b text-left">
-            <th className="py-2">Username</th>
-            <th>Rôle</th>
-            <th>Créé par</th>
-            <th>Doit changer le mdp</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((u) => (
-            <tr key={u.id} className="border-b">
-              <td className="py-2">{u.username}</td>
-              <td>{u.role}</td>
-              <td>{u.createdBy?.username ?? "—"}</td>
-              <td>{u.mustChangePassword ? "Oui" : "Non"}</td>
-              <td className="flex gap-2 py-1">
-                <button onClick={() => handleResetPassword(u.id)} className="rounded border px-2 py-1">
-                  Réinitialiser mdp
-                </button>
-                <button onClick={() => handleDelete(u.id)} className="rounded border px-2 py-1 text-red-500">
-                  Supprimer
-                </button>
-              </td>
+      {/* Table des utilisateurs */}
+      <div className="glass-card overflow-hidden">
+        <table className="premium-table">
+          <thead>
+            <tr>
+              <th>Username</th>
+              <th>Rôle</th>
+              <th>Créé par</th>
+              <th>Doit changer le mdp</th>
+              <th className="text-right">Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id}>
+                <td className="font-medium" style={{ color: 'var(--fg)' }}>{u.username}</td>
+                <td>
+                  <span className={`badge ${roleColors[u.role] || "badge-blue"}`}>
+                    {u.role}
+                  </span>
+                </td>
+                <td style={{ color: 'var(--fg-secondary)' }}>{u.createdBy?.username ?? "—"}</td>
+                <td>
+                  {u.mustChangePassword ? (
+                    <span className="badge badge-orange">Oui</span>
+                  ) : (
+                    <span className="badge badge-green">Non</span>
+                  )}
+                </td>
+                <td className="text-right">
+                  <div className="flex justify-end gap-2">
+                    <button onClick={() => handleResetPassword(u.id)} className="btn-secondary px-3 py-1 text-xs">
+                      Reset Mdp
+                    </button>
+                    <button onClick={() => handleDelete(u.id)} className="btn-danger px-3 py-1 text-xs">
+                      Supprimer
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {users.length === 0 && (
+              <tr>
+                <td colSpan={5} className="py-8 text-center" style={{ color: 'var(--fg-secondary)' }}>
+                  Chargement des utilisateurs...
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

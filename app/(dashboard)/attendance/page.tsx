@@ -1,12 +1,18 @@
 "use client";
 // app/(dashboard)/attendance/page.tsx
-// Interface de présence : filtre Catégorie -> Thématique -> liste des enfants.
-// Le sélecteur de thématique est alimenté dynamiquement par GET /api/themes?categorie=...
+// Interface de présence premium : tabs catégorie -> tabs thématique -> grille d'enfants
+// avec boutons de statut colorés (Présent/Absent/Excusé) et champ d'excuse fade-in.
 
 import { useEffect, useState } from "react";
 
 type ChildRow = { id: string; nom: string; prenom: string; statut: string | null; motif: string | null };
 type ThemeOption = { id: string; nom: string };
+
+const categories = [
+  { value: "JUNIORS", label: "Juniors", icon: "🎓" },
+  { value: "KIDS2", label: "Kids 2", icon: "👶" },
+  { value: "KIDS1", label: "Kids 1", icon: "🧒" },
+];
 
 export default function AttendancePage() {
   const [categorie, setCategorie] = useState("JUNIORS");
@@ -14,6 +20,8 @@ export default function AttendancePage() {
   const [themeId, setThemeId] = useState("");
   const [children, setChildren] = useState<ChildRow[]>([]);
   const [isLocked, setIsLocked] = useState(false);
+  const [excuseChildId, setExcuseChildId] = useState<string | null>(null);
+  const [excuseMotif, setExcuseMotif] = useState("");
   const today = new Date().toISOString().slice(0, 10);
 
   useEffect(() => {
@@ -45,72 +53,192 @@ export default function AttendancePage() {
       setChildren((prev) =>
         prev.map((c) => (c.id === childId ? { ...c, statut, motif: motif || null } : c))
       );
+      if (statut !== "EXCUSE") {
+        setExcuseChildId(null);
+        setExcuseMotif("");
+      }
     } else {
       const data = await res.json();
       alert(data.error);
     }
   }
 
-  return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Présence — {today}</h1>
+  function handleExcuse(childId: string) {
+    if (excuseChildId === childId) {
+      setExcuseChildId(null);
+      setExcuseMotif("");
+    } else {
+      setExcuseChildId(childId);
+      setExcuseMotif("");
+    }
+  }
 
-      <div className="flex gap-3">
-        <select value={categorie} onChange={(e) => setCategorie(e.target.value)} className="rounded-md border px-3 py-2 bg-transparent">
-          <option value="JUNIORS">Juniors</option>
-          <option value="KIDS2">Kids2</option>
-          <option value="KIDS1">Kids1</option>
-        </select>
-        <select value={themeId} onChange={(e) => setThemeId(e.target.value)} className="rounded-md border px-3 py-2 bg-transparent">
-          {themes.map((t) => (
-            <option key={t.id} value={t.id}>{t.nom}</option>
-          ))}
-        </select>
+  function submitExcuse(childId: string) {
+    if (!excuseMotif.trim()) return;
+    markAttendance(childId, "EXCUSE", excuseMotif);
+    setExcuseChildId(null);
+    setExcuseMotif("");
+  }
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      {/* Header */}
+      <div>
+        <h1 className="text-3xl font-bold" style={{ color: 'var(--fg)' }}>Présence</h1>
+        <p className="mt-1 text-sm" style={{ color: 'var(--fg-secondary)' }}>{today}</p>
       </div>
 
+      {/* Filtres */}
+      <div className="glass-card p-5 space-y-4">
+        {/* Catégorie tabs */}
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--fg-secondary)' }}>
+            Catégorie
+          </p>
+          <div className="flex gap-2">
+            {categories.map((cat) => (
+              <button
+                key={cat.value}
+                onClick={() => setCategorie(cat.value)}
+                className={`tab-btn ${categorie === cat.value ? "active" : ""}`}
+              >
+                <span className="mr-1.5">{cat.icon}</span>
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Thématique tabs */}
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--fg-secondary)' }}>
+            Thématique
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {themes.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setThemeId(t.id)}
+                className={`tab-btn ${themeId === t.id ? "active" : ""}`}
+              >
+                {t.nom}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Locked banner */}
       {isLocked && (
-        <p className="rounded-md bg-red-500/10 p-3 text-sm text-red-500">
-          🔒 Cette journée est clôturée. Les modifications sont désactivées.
-        </p>
+        <div className="flex items-center gap-3 rounded-xl p-4"
+             style={{ backgroundColor: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
+          <span className="text-xl">🔒</span>
+          <p className="text-sm font-medium" style={{ color: '#EF4444' }}>
+            Cette journée est clôturée. Les modifications sont désactivées.
+          </p>
+        </div>
       )}
 
-      <table className="w-full border-collapse text-sm">
-        <thead>
-          <tr className="border-b text-left">
-            <th className="py-2">Nom</th>
-            <th>Prénom</th>
-            <th>Statut</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {children.map((c) => (
-            <tr key={c.id} className="border-b">
-              <td className="py-2">{c.nom}</td>
-              <td>{c.prenom}</td>
-              <td>{c.statut ?? "—"}</td>
-              <td className="flex gap-2 py-1">
-                <button disabled={isLocked} onClick={() => markAttendance(c.id, "PRESENT")} className="rounded border px-2 py-1 disabled:opacity-40">
-                  Présent
-                </button>
-                <button disabled={isLocked} onClick={() => markAttendance(c.id, "ABSENT")} className="rounded border px-2 py-1 disabled:opacity-40">
-                  Absent
-                </button>
-                <button
-                  disabled={isLocked}
-                  onClick={() => {
-                    const motif = prompt("Motif de l'excuse :");
-                    if (motif) markAttendance(c.id, "EXCUSE", motif);
-                  }}
-                  className="rounded border px-2 py-1 disabled:opacity-40"
-                >
-                  Excusé
-                </button>
-              </td>
+      {/* Children list */}
+      <div className="glass-card overflow-hidden">
+        <table className="premium-table">
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Prénom</th>
+              <th>Statut</th>
+              <th className="text-right">Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {children.map((c) => (
+              <>
+                <tr key={c.id}>
+                  <td className="font-medium" style={{ color: 'var(--fg)' }}>{c.nom}</td>
+                  <td>{c.prenom}</td>
+                  <td>
+                    {c.statut ? (
+                      <span className={`badge ${
+                        c.statut === "PRESENT" ? "badge-green" :
+                        c.statut === "ABSENT" ? "badge-red" :
+                        "badge-orange"
+                      }`}>
+                        {c.statut === "PRESENT" ? "Présent" : c.statut === "ABSENT" ? "Absent" : "Excusé"}
+                      </span>
+                    ) : (
+                      <span className="text-sm" style={{ color: 'var(--fg-secondary)' }}>—</span>
+                    )}
+                  </td>
+                  <td>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        disabled={isLocked}
+                        onClick={() => markAttendance(c.id, "PRESENT")}
+                        className={`status-btn status-present ${c.statut === "PRESENT" ? "active" : ""}`}
+                      >
+                        ✓ Présent
+                      </button>
+                      <button
+                        disabled={isLocked}
+                        onClick={() => markAttendance(c.id, "ABSENT")}
+                        className={`status-btn status-absent ${c.statut === "ABSENT" ? "active" : ""}`}
+                      >
+                        ✗ Absent
+                      </button>
+                      <button
+                        disabled={isLocked}
+                        onClick={() => handleExcuse(c.id)}
+                        className={`status-btn status-excuse ${c.statut === "EXCUSE" ? "active" : ""}`}
+                      >
+                        ⚠ Excusé
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+                {/* Champ d'excuse avec animation fade-in */}
+                {excuseChildId === c.id && (
+                  <tr key={`${c.id}-excuse`} className="animate-fade-in">
+                    <td colSpan={4} style={{ paddingTop: 0 }}>
+                      <div className="flex gap-2 pb-2">
+                        <input
+                          type="text"
+                          placeholder="Motif de l'excuse..."
+                          className="premium-input flex-1"
+                          value={excuseMotif}
+                          onChange={(e) => setExcuseMotif(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && submitExcuse(c.id)}
+                          autoFocus
+                        />
+                        <button
+                          onClick={() => submitExcuse(c.id)}
+                          className="btn-primary"
+                          disabled={!excuseMotif.trim()}
+                        >
+                          Valider
+                        </button>
+                        <button
+                          onClick={() => { setExcuseChildId(null); setExcuseMotif(""); }}
+                          className="btn-secondary"
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </>
+            ))}
+            {children.length === 0 && (
+              <tr>
+                <td colSpan={4} className="py-12 text-center" style={{ color: 'var(--fg-secondary)' }}>
+                  <span className="text-3xl">📭</span>
+                  <p className="mt-2">Aucun enfant inscrit dans cette thématique</p>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

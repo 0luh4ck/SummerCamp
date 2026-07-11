@@ -1,7 +1,6 @@
 "use client";
 // app/(auth)/login/page.tsx
-// Page de connexion : sélection du rôle + identifiants.
-// Le triplet (username + password + rôle) doit correspondre exactement en base.
+// Page de connexion premium (centrée, glassmorphism).
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -38,57 +37,77 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-4 rounded-xl border border-brand-blue/20 p-6 shadow-sm"
-      >
-        <h1 className="text-xl font-semibold text-brand-blue">SummerCamp — Connexion</h1>
+    <main className="flex min-h-screen items-center justify-center p-4 relative overflow-hidden" 
+          style={{ background: 'var(--bg-secondary)' }}>
+      {/* Background decorations */}
+      <div className="absolute -top-40 -right-40 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl"></div>
+      <div className="absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-indigo-500/10 blur-3xl"></div>
 
-        <div>
-          <label className="mb-1 block text-sm">Rôle</label>
-          <select
-            className="w-full rounded-md border px-3 py-2 bg-transparent"
-            value={role}
-            onChange={(e) => setRole(e.target.value)}
+      <div className="w-full max-w-md animate-slide-up relative z-10">
+        <div className="mb-8 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl mb-4 shadow-lg shadow-blue-500/20"
+               style={{ background: 'linear-gradient(135deg, #2563EB, #1D4ED8)' }}>
+            <span className="text-3xl font-bold text-white">S</span>
+          </div>
+          <h1 className="text-2xl font-bold" style={{ color: 'var(--fg)' }}>SummerCamp</h1>
+          <p className="mt-2 text-sm" style={{ color: 'var(--fg-secondary)' }}>
+            Connectez-vous pour accéder au système
+          </p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="glass-card p-8 space-y-5">
+          <div>
+            <label className="mb-1.5 block text-sm font-medium" style={{ color: 'var(--fg)' }}>Rôle</label>
+            <select
+              className="premium-select"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+            >
+              <option value="SENSEI">Sensei</option>
+              <option value="SUPERVISEUR">Superviseur</option>
+              <option value="SUPERUSER">Superuser</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-medium" style={{ color: 'var(--fg)' }}>Nom d'utilisateur</label>
+            <input
+              className="premium-input"
+              placeholder="votre.identifiant"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm font-medium" style={{ color: 'var(--fg)' }}>Mot de passe</label>
+            <input
+              type="password"
+              className="premium-input"
+              placeholder="••••••••"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </div>
+
+          {error && (
+            <div className="rounded-lg p-3 text-sm font-medium text-center" 
+                 style={{ backgroundColor: 'rgba(239, 68, 68, 0.1)', color: '#EF4444' }}>
+              {error}
+            </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn-primary w-full py-3 mt-2"
           >
-            <option value="SENSEI">Sensei</option>
-            <option value="SUPERVISEUR">Superviseur</option>
-            <option value="SUPERUSER">Superuser</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm">Nom d'utilisateur</label>
-          <input
-            className="w-full rounded-md border px-3 py-2 bg-transparent"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-sm">Mot de passe</label>
-          <input
-            type="password"
-            className="w-full rounded-md border px-3 py-2 bg-transparent"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
-        </div>
-
-        {error && <p className="text-sm text-red-500">{error}</p>}
-
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-md bg-brand-blue py-2 text-white hover:bg-brand-blue-light"
-        >
-          {loading ? "Connexion..." : "Se connecter"}
-        </button>
-      </form>
+            {loading ? "Connexion en cours..." : "Se connecter"}
+          </button>
+        </form>
+      </div>
     </main>
   );
 }
