@@ -123,7 +123,7 @@ export async function DELETE(req: NextRequest) {
       userId: user!.id,
       action: "ATTENDANCE_UNMARK",
       entityType: "Attendance",
-      entityId: null,
+      entityId: undefined,
       details: { childId, themeId, date: dateStr },
     });
   } catch (error) {
