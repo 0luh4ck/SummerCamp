@@ -41,6 +41,13 @@ export async function getSessionUser(req: NextRequest): Promise<SessionUser | nu
   return verifySessionToken(token);
 }
 
+export async function getServerSessionUser(): Promise<SessionUser | null> {
+  const { cookies } = await import("next/headers");
+  const token = cookies().get(COOKIE_NAME)?.value;
+  if (!token) return null;
+  return verifySessionToken(token);
+}
+
 export { COOKIE_NAME };
 
 /**

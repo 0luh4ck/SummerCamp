@@ -16,32 +16,45 @@ export async function GET(req: NextRequest) {
   const dateStr = todayInCampTZ();
   const date = campDateStringToUTCDate(dateStr);
 
-  const totalChildren = await prisma.child.count();
+  const [totalChildren, byCategorieRaw, themes, childThemesRaw, attendancesRaw] = await Promise.all([
+    prisma.child.count(),
+    prisma.child.groupBy({
+      by: ["categorie"],
+      _count: true,
+    }),
+    prisma.theme.findMany(),
+    prisma.childTheme.findMany({
+      include: { child: { select: { categorie: true } } }
+    }),
+    prisma.attendance.groupBy({
+      by: ["themeId", "statut"],
+      where: { date },
+      _count: true,
+    }),
+    // On doit aussi récupérer les présences avec catégorie si possible, 
+    // ou alors récupérer les présences non groupées car on a besoin de la catégorie de l'enfant.
+  ]);
 
-  const byCategorie = await prisma.child.groupBy({
-    by: ["categorie"],
-    _count: true,
+  // Comme groupBy sur des relations n'est pas possible de base, 
+  // on récupère les présences du jour avec la catégorie de l'enfant
+  const todayAttendances = await prisma.attendance.findMany({
+    where: { date },
+    select: {
+      themeId: true,
+      statut: true,
+      child: { select: { categorie: true } }
+    }
   });
 
-  const themes = await prisma.theme.findMany();
+  const byCategorie = byCategorieRaw.map((c) => ({ categorie: c.categorie, count: c._count }));
   const byCategoryAndTheme: any[] = [];
 
   for (const theme of themes) {
     for (const cat of theme.categories) {
-      const inscrits = await prisma.childTheme.count({
-        where: { themeId: theme.id, child: { categorie: cat } },
-      });
-      // Ne pas ajouter si personne n'est inscrit dans cette catégorie/thème ?
-      // On va tout ajouter, c'est plus clair.
-      const presents = await prisma.attendance.count({
-        where: { themeId: theme.id, date, statut: "PRESENT", child: { categorie: cat } },
-      });
-      const absents = await prisma.attendance.count({
-        where: { themeId: theme.id, date, statut: "ABSENT", child: { categorie: cat } },
-      });
-      const excuses = await prisma.attendance.count({
-        where: { themeId: theme.id, date, statut: "EXCUSE", child: { categorie: cat } },
-      });
+      const inscrits = childThemesRaw.filter(ct => ct.themeId === theme.id && ct.child.categorie === cat).length;
+      const presents = todayAttendances.filter(a => a.themeId === theme.id && a.statut === "PRESENT" && a.child.categorie === cat).length;
+      const absents = todayAttendances.filter(a => a.themeId === theme.id && a.statut === "ABSENT" && a.child.categorie === cat).length;
+      const excuses = todayAttendances.filter(a => a.themeId === theme.id && a.statut === "EXCUSE" && a.child.categorie === cat).length;
 
       byCategoryAndTheme.push({
         categorie: cat,
@@ -60,7 +73,7 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     date: dateStr,
     totalChildren,
-    byCategorie: byCategorie.map((c) => ({ categorie: c.categorie, count: c._count })),
+    byCategorie,
     byCategoryAndTheme,
   });
 }

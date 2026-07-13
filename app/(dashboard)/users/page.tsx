@@ -101,7 +101,7 @@ export default function UsersPage() {
       {/* Formulaire de création */}
       <form onSubmit={handleCreate} className="glass-card p-6">
         <h2 className="mb-4 text-lg font-semibold" style={{ color: 'var(--fg)' }}>Nouveau compte</h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-4 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
           <div>
             <label className="mb-1.5 block text-sm font-medium" style={{ color: 'var(--fg)' }}>Nom d'utilisateur</label>
             <input
@@ -139,7 +139,8 @@ export default function UsersPage() {
 
       {/* Table des utilisateurs */}
       <div className="glass-card overflow-hidden">
-        <table className="premium-table">
+        <div className="overflow-x-auto">
+          <table className="premium-table">
           <thead>
             <tr>
               <th>Username</th>
@@ -187,6 +188,7 @@ export default function UsersPage() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

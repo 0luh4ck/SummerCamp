@@ -110,7 +110,7 @@ export default function NewChildPage() {
       {/* Form */}
       <form onSubmit={handleSubmit} className="glass-card p-6 space-y-5">
         {/* Nom / Prénom */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="mb-1.5 block text-sm font-medium" style={{ color: 'var(--fg)' }}>Nom</label>
             <input
@@ -148,7 +148,7 @@ export default function NewChildPage() {
         {/* Sexe — boutons radio stylisés */}
         <div>
           <label className="mb-2 block text-sm font-medium" style={{ color: 'var(--fg)' }}>Sexe</label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               type="button"
               onClick={() => setSexe("GARCON")}
@@ -235,13 +235,13 @@ export default function NewChildPage() {
         {/* Catégorie tabs */}
         <div>
           <label className="mb-2 block text-sm font-medium" style={{ color: 'var(--fg)' }}>Catégorie</label>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {categories.map((cat) => (
               <button
                 key={cat.value}
                 type="button"
                 onClick={() => setCategorie(cat.value)}
-                className={`tab-btn ${categorie === cat.value ? "active" : ""}`}
+                className={`tab-btn flex-1 sm:flex-none justify-center ${categorie === cat.value ? "active" : ""}`}
               >
                 <span className="mr-1.5">{cat.icon}</span>
                 {cat.label}

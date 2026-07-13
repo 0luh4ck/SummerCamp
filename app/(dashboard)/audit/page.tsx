@@ -91,60 +91,62 @@ export default function AuditPage() {
 
       {/* Table */}
       <div className="glass-card overflow-hidden">
-        <table className="premium-table">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Utilisateur</th>
-              <th>Action</th>
-              <th>Entité</th>
-              <th>Détails</th>
-            </tr>
-          </thead>
-          <tbody>
-            {logs.map((log) => (
-              <tr key={log.id} className="align-top">
-                <td className="py-3 whitespace-nowrap" style={{ color: 'var(--fg)' }}>
-                  {new Date(log.createdAt).toLocaleString("fr-FR")}
-                </td>
-                <td className="py-3">
-                  <span className="font-medium" style={{ color: 'var(--fg)' }}>{log.user.username}</span>
-                  <br />
-                  <span className="text-xs" style={{ color: 'var(--fg-secondary)' }}>{log.user.role}</span>
-                </td>
-                <td className="py-3">
-                  <span className={`badge ${actionColors[log.action] || "badge-blue"}`}>
-                    {log.action}
-                  </span>
-                </td>
-                <td className="py-3" style={{ color: 'var(--fg-secondary)' }}>
-                  <span className="font-medium" style={{ color: 'var(--fg)' }}>{log.entityType}</span>
-                  {log.entityId && (
-                    <span className="ml-1 text-xs opacity-70">#{log.entityId.slice(0, 8)}</span>
-                  )}
-                </td>
-                <td className="py-3 max-w-xs">
-                  {log.details ? (
-                    <div className="rounded-lg p-2 text-xs font-mono overflow-hidden text-ellipsis" 
-                         style={{ backgroundColor: 'rgba(0,0,0,0.03)', border: '1px solid var(--border)' }}>
-                      {JSON.stringify(log.details)}
-                    </div>
-                  ) : (
-                    <span style={{ color: 'var(--fg-secondary)' }}>—</span>
-                  )}
-                </td>
-              </tr>
-            ))}
-            {logs.length === 0 && (
+        <div className="overflow-x-auto">
+          <table className="premium-table min-w-full">
+            <thead>
               <tr>
-                <td colSpan={5} className="py-12 text-center" style={{ color: 'var(--fg-secondary)' }}>
-                  <span className="text-3xl">📭</span>
-                  <p className="mt-2">Aucun log trouvé</p>
-                </td>
+                <th>Date</th>
+                <th>Utilisateur</th>
+                <th>Action</th>
+                <th>Entité</th>
+                <th>Détails</th>
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {logs.map((log) => (
+                <tr key={log.id} className="align-top">
+                  <td className="py-3 whitespace-nowrap" style={{ color: 'var(--fg)' }}>
+                    {new Date(log.createdAt).toLocaleString("fr-FR")}
+                  </td>
+                  <td className="py-3 whitespace-nowrap">
+                    <span className="font-medium" style={{ color: 'var(--fg)' }}>{log.user.username}</span>
+                    <br />
+                    <span className="text-xs" style={{ color: 'var(--fg-secondary)' }}>{log.user.role}</span>
+                  </td>
+                  <td className="py-3 whitespace-nowrap">
+                    <span className={`badge ${actionColors[log.action] || "badge-blue"}`}>
+                      {log.action}
+                    </span>
+                  </td>
+                  <td className="py-3 whitespace-nowrap" style={{ color: 'var(--fg-secondary)' }}>
+                    <span className="font-medium" style={{ color: 'var(--fg)' }}>{log.entityType}</span>
+                    {log.entityId && (
+                      <span className="ml-1 text-xs opacity-70">#{log.entityId.slice(0, 8)}</span>
+                    )}
+                  </td>
+                  <td className="py-3 max-w-xs sm:max-w-md lg:max-w-lg xl:max-w-xl">
+                    {log.details ? (
+                      <div className="rounded-lg p-2 text-xs font-mono overflow-x-auto" 
+                           style={{ backgroundColor: 'rgba(0,0,0,0.03)', border: '1px solid var(--border)' }}>
+                        <pre className="whitespace-pre-wrap">{JSON.stringify(log.details, null, 2)}</pre>
+                      </div>
+                    ) : (
+                      <span style={{ color: 'var(--fg-secondary)' }}>—</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+              {logs.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="py-12 text-center" style={{ color: 'var(--fg-secondary)' }}>
+                    <span className="text-3xl">📭</span>
+                    <p className="mt-2">Aucun log trouvé</p>
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Pagination */}
